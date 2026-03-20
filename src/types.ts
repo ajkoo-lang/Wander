@@ -20,6 +20,8 @@ export interface MoodProfile {
   placeTypes: string[];
   keywords: string[];
   radius: number;
+  emoji: string;
+  label: string;
 }
 
 export interface UserLocation {

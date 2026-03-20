@@ -27,6 +27,9 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
     const place = places.find(p => p.id === selectedPlaceId);
     if (place) {
       map.panTo(place.location);
+      if ((map.getZoom() ?? 14) < 15) {
+        map.setZoom(15);
+      }
     }
   }, [map, selectedPlaceId, places]);
 
@@ -46,9 +49,11 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
   return (
     <>
       {/* User location marker */}
-      <AdvancedMarker position={center}>
-        <div className="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg
-                        ring-4 ring-blue-500/20 animate-pulse" />
+      <AdvancedMarker position={center} zIndex={1000}>
+        <div className="relative">
+          <div className="w-4 h-4 bg-blue-500 rounded-full border-[2.5px] border-white shadow-lg" />
+          <div className="absolute inset-0 w-4 h-4 bg-blue-500 rounded-full animate-ping opacity-30" />
+        </div>
       </AdvancedMarker>
 
       {/* Place markers */}
@@ -59,13 +64,25 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
             key={place.id}
             position={place.location}
             onClick={() => onPlaceSelect(place.id)}
+            zIndex={isSelected ? 999 : 1}
           >
-            <Pin
-              background={isSelected ? '#e07a5f' : '#3d405b'}
-              borderColor={isSelected ? '#c96a51' : '#2d2f45'}
-              glyphColor="white"
-              scale={isSelected ? 1.3 : 1}
-            />
+            {isSelected ? (
+              <div className="animate-scale-in">
+                <Pin
+                  background="#e07a5f"
+                  borderColor="#c96a51"
+                  glyphColor="white"
+                  scale={1.4}
+                />
+              </div>
+            ) : (
+              <Pin
+                background="#3d405b"
+                borderColor="#2d2f45"
+                glyphColor="white"
+                scale={1}
+              />
+            )}
           </AdvancedMarker>
         );
       })}
@@ -75,7 +92,8 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
 
 export function MapView(props: MapViewProps) {
   return (
-    <div className="w-full h-full rounded-2xl overflow-hidden shadow-lg border border-[var(--color-warm-200)]">
+    <div className="w-full h-full rounded-2xl overflow-hidden shadow-lg border border-[var(--color-warm-200)]
+                    animate-scale-in">
       <Map
         defaultCenter={props.center}
         defaultZoom={14}
