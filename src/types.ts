@@ -28,3 +28,5 @@ export interface UserLocation {
   lat: number;
   lng: number;
 }
+
+export type SortOption = 'relevance' | 'reviews' | 'rating' | 'distance';

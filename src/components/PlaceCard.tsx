@@ -73,9 +73,13 @@ export function PlaceCard({ place, isSelected, onClick, userLocation }: PlaceCar
       className={`group w-full text-left rounded-2xl overflow-hidden transition-all duration-200 cursor-pointer
                   border-2 bg-white
                   ${isSelected
-                    ? 'border-[var(--color-accent)] shadow-lg ring-4 ring-[var(--color-accent)]/10 scale-[1.01]'
+                    ? 'border-[var(--color-accent)] shadow-lg'
                     : 'border-[var(--color-warm-100)] hover:border-[var(--color-warm-300)] hover:shadow-md'
                   }`}
+      style={isSelected ? {
+        boxShadow: '0 10px 15px -3px var(--color-accent-10), 0 4px 6px -4px var(--color-accent-10)',
+        transform: 'scale(1.01)',
+      } : undefined}
     >
       {/* Photo */}
       <div className="relative h-32 bg-gradient-to-br from-[var(--color-warm-100)] to-[var(--color-warm-200)] overflow-hidden">
@@ -93,15 +97,17 @@ export function PlaceCard({ place, isSelected, onClick, userLocation }: PlaceCar
         )}
 
         {/* Type badge */}
-        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-[11px] font-medium
-                         bg-white/90 backdrop-blur-sm text-[var(--color-warm-700)]">
+        <span className="absolute top-2 left-2 px-2 py-0.5 rounded-full text-xs font-medium
+                         backdrop-blur-sm text-[var(--color-warm-700)]"
+              style={{ backgroundColor: 'rgba(255, 255, 255, 0.9)', fontSize: '11px' }}>
           {getTypeLabel(place.types)}
         </span>
 
         {/* Distance badge */}
         {userLocation && (
-          <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full text-[11px] font-medium
-                           bg-[var(--color-navy)]/80 backdrop-blur-sm text-white flex items-center gap-1">
+          <span className="absolute top-2 right-2 px-2 py-0.5 rounded-full font-medium
+                           backdrop-blur-sm text-white flex items-center gap-1"
+                style={{ backgroundColor: 'var(--color-navy-80)', fontSize: '11px' }}>
             <Navigation size={9} />
             {getDistance(userLocation, place.location)}
           </span>
@@ -149,22 +155,23 @@ export function PlaceCard({ place, isSelected, onClick, userLocation }: PlaceCar
           {place.address}
         </p>
 
-        {/* Action button — only shows on selected/hover */}
-        <div className={`transition-all duration-200 overflow-hidden
-                        ${isSelected ? 'max-h-10 opacity-100' : 'max-h-0 opacity-0 group-hover:max-h-10 group-hover:opacity-100'}`}>
-          <a
-            href={mapsUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            onClick={(e) => e.stopPropagation()}
-            className="flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg text-xs font-medium
-                       bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]
-                       active:scale-[0.98] transition-all"
-          >
-            <ExternalLink size={12} />
-            Open in Google Maps
-          </a>
-        </div>
+        {/* Action button — visible on selected, hover (desktop), or always on mobile */}
+        <a
+          href={mapsUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          onClick={(e) => e.stopPropagation()}
+          className={`flex items-center justify-center gap-1.5 w-full py-1.5 rounded-lg text-xs font-medium
+                     bg-[var(--color-accent)] text-white hover:bg-[var(--color-accent-hover)]
+                     active:scale-[0.98] transition-all
+                     ${isSelected
+                       ? 'opacity-100'
+                       : 'md:opacity-0 md:group-hover:opacity-100 opacity-100'
+                     }`}
+        >
+          <ExternalLink size={12} />
+          Open in Google Maps
+        </a>
       </div>
     </div>
   );

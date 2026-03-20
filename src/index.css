@@ -15,17 +15,15 @@
   --color-accent: #e07a5f;
   --color-accent-hover: #c96a51;
   --color-accent-light: #f4a28b;
+  --color-accent-10: rgba(224, 122, 95, 0.1);
+  --color-accent-05: rgba(224, 122, 95, 0.05);
+  --color-accent-40: rgba(224, 122, 95, 0.4);
 
   --color-sage: #81b29a;
   --color-sage-light: #a8d5c0;
   --color-navy: #3d405b;
+  --color-navy-80: rgba(61, 64, 91, 0.8);
   --color-sand: #f2cc8f;
-}
-
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
 }
 
 body {
@@ -33,6 +31,7 @@ body {
   background: var(--color-warm-50);
   color: var(--color-warm-900);
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: hidden;
 }
 
@@ -74,28 +73,6 @@ h1, h2, h3 {
   to { opacity: 1; }
 }
 
-@keyframes slideInLeft {
-  from {
-    opacity: 0;
-    transform: translateX(-20px);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(0);
-  }
-}
-
-@keyframes scaleIn {
-  from {
-    opacity: 0;
-    transform: scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1);
-  }
-}
-
 @keyframes shimmer {
   0% { background-position: -200% 0; }
   100% { background-position: 200% 0; }
@@ -109,28 +86,11 @@ h1, h2, h3 {
   animation: fadeIn 0.4s ease-out both;
 }
 
-.animate-slide-in-left {
-  animation: slideInLeft 0.4s ease-out both;
-}
-
-.animate-scale-in {
-  animation: scaleIn 0.3s ease-out both;
-}
-
 .skeleton {
   background: linear-gradient(90deg, var(--color-warm-100) 25%, var(--color-warm-200) 50%, var(--color-warm-100) 75%);
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;
   border-radius: 8px;
-}
-
-/* Hide scrollbar on mobile for horizontal scroll areas */
-.hide-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
-.hide-scrollbar::-webkit-scrollbar {
-  display: none;
 }
 
 /* Stagger children animations */

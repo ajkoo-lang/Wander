@@ -51,7 +51,8 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
       {/* User location marker */}
       <AdvancedMarker position={center} zIndex={1000}>
         <div className="relative">
-          <div className="w-4 h-4 bg-blue-500 rounded-full border-[2.5px] border-white shadow-lg" />
+          <div className="w-4 h-4 bg-blue-500 rounded-full border-2 border-white shadow-lg"
+               style={{ borderWidth: '2.5px' }} />
           <div className="absolute inset-0 w-4 h-4 bg-blue-500 rounded-full animate-ping opacity-30" />
         </div>
       </AdvancedMarker>
@@ -66,23 +67,12 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
             onClick={() => onPlaceSelect(place.id)}
             zIndex={isSelected ? 999 : 1}
           >
-            {isSelected ? (
-              <div className="animate-scale-in">
-                <Pin
-                  background="#e07a5f"
-                  borderColor="#c96a51"
-                  glyphColor="white"
-                  scale={1.4}
-                />
-              </div>
-            ) : (
-              <Pin
-                background="#3d405b"
-                borderColor="#2d2f45"
-                glyphColor="white"
-                scale={1}
-              />
-            )}
+            <Pin
+              background={isSelected ? '#e07a5f' : '#3d405b'}
+              borderColor={isSelected ? '#c96a51' : '#2d2f45'}
+              glyphColor="white"
+              scale={isSelected ? 1.4 : 1}
+            />
           </AdvancedMarker>
         );
       })}
@@ -92,8 +82,7 @@ function MapContent({ center, places, selectedPlaceId, onPlaceSelect, onMapReady
 
 export function MapView(props: MapViewProps) {
   return (
-    <div className="w-full h-full rounded-2xl overflow-hidden shadow-lg border border-[var(--color-warm-200)]
-                    animate-scale-in">
+    <div className="w-full h-full rounded-2xl overflow-hidden shadow-lg border border-[var(--color-warm-200)]">
       <Map
         defaultCenter={props.center}
         defaultZoom={14}

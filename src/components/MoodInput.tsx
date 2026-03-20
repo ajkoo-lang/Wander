@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react';
-import { Search, Sparkles, ArrowRight } from 'lucide-react';
+import { Search, ArrowRight } from 'lucide-react';
 import { MOOD_SUGGESTIONS } from '../moodEngine';
 
 interface MoodInputProps {
@@ -13,7 +13,6 @@ export function MoodInput({ onSubmit, isLoading }: MoodInputProps) {
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Auto-focus the input on mount after a short delay for animation
     const timer = setTimeout(() => inputRef.current?.focus(), 600);
     return () => clearTimeout(timer);
   }, []);
@@ -32,17 +31,19 @@ export function MoodInput({ onSubmit, isLoading }: MoodInputProps) {
 
   return (
     <div className="w-full max-w-2xl mx-auto animate-fade-in-up" style={{ animationDelay: '200ms' }}>
-      {/* Search input */}
       <form onSubmit={handleSubmit} className="relative">
-        <div className={`relative flex items-center rounded-2xl transition-all duration-300
-                        ${isFocused
-                          ? 'shadow-lg shadow-[var(--color-accent)]/10'
-                          : 'shadow-md shadow-[var(--color-warm-200)]/50'
-                        }`}>
+        <div
+          className="relative flex items-center rounded-2xl transition-all duration-300"
+          style={{
+            boxShadow: isFocused
+              ? '0 10px 15px -3px var(--color-accent-10), 0 4px 6px -4px var(--color-accent-10)'
+              : '0 4px 6px -1px rgba(0,0,0,0.07), 0 2px 4px -2px rgba(0,0,0,0.05)',
+          }}
+        >
           <Search
-            className="absolute left-5 text-[var(--color-warm-400)] transition-colors duration-200"
+            className="absolute left-5 transition-colors duration-200"
             size={20}
-            style={isFocused ? { color: 'var(--color-accent)' } : undefined}
+            style={{ color: isFocused ? 'var(--color-accent)' : 'var(--color-warm-400)' }}
           />
           <input
             ref={inputRef}
@@ -52,11 +53,12 @@ export function MoodInput({ onSubmit, isLoading }: MoodInputProps) {
             onFocus={() => setIsFocused(true)}
             onBlur={() => setIsFocused(false)}
             placeholder="I'm feeling..."
-            className="w-full py-4.5 pl-13 pr-36 rounded-2xl border-2 border-[var(--color-warm-200)]
+            className="w-full rounded-2xl border-2 border-[var(--color-warm-200)]
                        bg-white text-[var(--color-warm-800)] text-lg
                        placeholder:text-[var(--color-warm-400)]
                        focus:outline-none focus:border-[var(--color-accent)]
                        transition-all duration-200"
+            style={{ padding: '18px 144px 18px 52px' }}
             disabled={isLoading}
           />
           <button
@@ -70,7 +72,7 @@ export function MoodInput({ onSubmit, isLoading }: MoodInputProps) {
           >
             {isLoading ? (
               <>
-                <Sparkles size={15} className="animate-spin" />
+                <span className="inline-block w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
                 Searching
               </>
             ) : (
@@ -83,12 +85,10 @@ export function MoodInput({ onSubmit, isLoading }: MoodInputProps) {
         </div>
       </form>
 
-      {/* Helper text */}
       <p className="text-center text-xs text-[var(--color-warm-400)] mt-3 mb-4">
         Describe your mood, or pick a vibe below
       </p>
 
-      {/* Mood suggestion chips */}
       <div className="flex flex-wrap justify-center gap-2 md:gap-2.5">
         {MOOD_SUGGESTIONS.map((suggestion, i) => (
           <button
@@ -97,15 +97,24 @@ export function MoodInput({ onSubmit, isLoading }: MoodInputProps) {
             disabled={isLoading}
             className="group px-3.5 py-2 rounded-xl text-sm
                        bg-white border border-[var(--color-warm-200)] text-[var(--color-warm-600)]
-                       hover:border-[var(--color-accent)]/40 hover:bg-[var(--color-accent)]/5
                        hover:text-[var(--color-warm-800)] hover:shadow-sm
                        active:scale-95
                        disabled:opacity-30 disabled:cursor-not-allowed disabled:active:scale-100
                        transition-all duration-200 cursor-pointer
                        animate-fade-in-up flex items-center gap-1.5"
-            style={{ animationDelay: `${400 + i * 50}ms` }}
+            style={{
+              animationDelay: `${400 + i * 50}ms`,
+            }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = 'var(--color-accent-40)';
+              e.currentTarget.style.backgroundColor = 'var(--color-accent-05)';
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = '';
+              e.currentTarget.style.backgroundColor = '';
+            }}
           >
-            <span className="text-base group-hover:scale-110 transition-transform duration-200">
+            <span className="text-base group-hover:scale-110 transition-transform duration-200 inline-block">
               {suggestion.emoji}
             </span>
             {suggestion.text}

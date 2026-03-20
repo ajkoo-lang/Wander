@@ -5,10 +5,11 @@ import { Header } from './components/Header';
 import { MoodInput } from './components/MoodInput';
 import { MapView } from './components/MapView';
 import { PlaceCard } from './components/PlaceCard';
+import { SortControl } from './components/SortControl';
 import { LoadingSkeleton } from './components/LoadingSkeleton';
 import { analyzeMood } from './moodEngine';
 import { searchPlaces } from './placesService';
-import type { PlaceResult, UserLocation } from './types';
+import type { PlaceResult, UserLocation, SortOption } from './types';
 
 const API_KEY = import.meta.env.VITE_GOOGLE_MAPS_API_KEY;
 
@@ -24,6 +25,7 @@ export default function App() {
   const [moodEmoji, setMoodEmoji] = useState('');
   const [errorMsg, setErrorMsg] = useState('');
   const [mobileView, setMobileView] = useState<MobileView>('list');
+  const [sortBy, setSortBy] = useState<SortOption>('relevance');
   const mapRef = useRef<google.maps.Map | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
 
@@ -37,6 +39,7 @@ export default function App() {
     setPlaces([]);
     setSelectedPlaceId(null);
     setMobileView('list');
+    setSortBy('relevance');
 
     // Get user location
     let location: UserLocation;
@@ -59,11 +62,15 @@ export default function App() {
 
     // Wait for map to be available
     const waitForMap = (): Promise<google.maps.Map> => {
-      return new Promise((resolve) => {
+      return new Promise((resolve, reject) => {
+        let attempts = 0;
         const check = () => {
           if (mapRef.current) {
             resolve(mapRef.current);
+          } else if (attempts > 50) {
+            reject(new Error('Map failed to initialize'));
           } else {
+            attempts++;
             setTimeout(check, 100);
           }
         };
@@ -99,22 +106,51 @@ export default function App() {
     setMoodEmoji('');
     setErrorMsg('');
     setMobileView('list');
+    setSortBy('relevance');
   };
 
   const handlePlaceSelect = (id: string) => {
     setSelectedPlaceId(id === selectedPlaceId ? null : id);
 
-    // On mobile, when a place is selected from the map, switch to list to show details
-    // When selected from list, scroll the card into view
     if (listRef.current) {
       const cardEl = listRef.current.querySelector(`[data-place-id="${id}"]`);
       cardEl?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
   };
 
+  const getDistance = (loc: { lat: number; lng: number }) => {
+    if (!userLocation) return Infinity;
+    const R = 6371;
+    const dLat = ((loc.lat - userLocation.lat) * Math.PI) / 180;
+    const dLon = ((loc.lng - userLocation.lng) * Math.PI) / 180;
+    const a =
+      Math.sin(dLat / 2) ** 2 +
+      Math.cos((userLocation.lat * Math.PI) / 180) *
+        Math.cos((loc.lat * Math.PI) / 180) *
+        Math.sin(dLon / 2) ** 2;
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  };
+
+  const sortedPlaces = [...places].sort((a, b) => {
+    switch (sortBy) {
+      case 'reviews':
+        return (b.userRatingCount ?? 0) - (a.userRatingCount ?? 0);
+      case 'rating':
+        return (b.rating ?? 0) - (a.rating ?? 0);
+      case 'distance':
+        return getDistance(a.location) - getDistance(b.location);
+      case 'relevance':
+      default: {
+        const scoreA = (a.rating ?? 0) * Math.log10((a.userRatingCount ?? 1) + 1);
+        const scoreB = (b.rating ?? 0) * Math.log10((b.userRatingCount ?? 1) + 1);
+        return scoreB - scoreA;
+      }
+    }
+  });
+
   return (
     <APIProvider apiKey={API_KEY} libraries={['places']}>
-      <div className="min-h-screen min-h-[100dvh] flex flex-col bg-[var(--color-warm-50)]">
+      <div className="min-h-screen flex flex-col bg-[var(--color-warm-50)]" style={{ minHeight: '100dvh' }}>
         <Header
           hasResults={state === 'results'}
           currentMood={currentMood}
@@ -144,7 +180,8 @@ export default function App() {
             {/* Loading states */}
             {state === 'locating' && (
               <div className="mt-10 flex flex-col items-center gap-2 animate-fade-in">
-                <div className="w-12 h-12 rounded-full bg-[var(--color-accent)]/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                     style={{ backgroundColor: 'var(--color-accent-10)' }}>
                   <MapPin size={22} className="text-[var(--color-accent)] animate-bounce" />
                 </div>
                 <p className="text-sm text-[var(--color-warm-500)]">Finding your location...</p>
@@ -152,12 +189,17 @@ export default function App() {
             )}
             {state === 'searching' && (
               <div className="mt-10 flex flex-col items-center gap-2 animate-fade-in">
-                <div className="w-12 h-12 rounded-full bg-[var(--color-accent)]/10 flex items-center justify-center">
+                <div className="w-12 h-12 rounded-full flex items-center justify-center"
+                     style={{ backgroundColor: 'var(--color-accent-10)' }}>
                   <Loader2 size={22} className="text-[var(--color-accent)] animate-spin" />
                 </div>
                 <p className="text-sm text-[var(--color-warm-500)]">
                   Discovering places that match your vibe...
                 </p>
+                {/* Skeleton preview */}
+                <div className="hidden md:block w-80 mt-6 opacity-40 pointer-events-none">
+                  <LoadingSkeleton />
+                </div>
               </div>
             )}
 
@@ -171,8 +213,10 @@ export default function App() {
                 <button
                   onClick={handleReset}
                   className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium
-                             text-[var(--color-accent)] hover:bg-[var(--color-accent)]/5
+                             text-[var(--color-accent)] hover:bg-[var(--color-accent)]
                              transition-colors cursor-pointer"
+                  onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-accent-05)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = ''; }}
                 >
                   <RefreshCw size={14} />
                   Try again
@@ -211,25 +255,28 @@ export default function App() {
               </button>
             </div>
 
-            <div className="flex-1 flex flex-col md:flex-row gap-0 md:gap-4 md:px-4 md:pb-4 min-h-0 overflow-hidden">
+            <div className="flex-1 flex flex-col md:flex-row gap-0 md:gap-4 md:px-4 md:pb-4"
+                 style={{ minHeight: 0 }}>
               {/* Sidebar with place cards */}
-              <div className={`md:w-80 lg:w-96 flex flex-col min-h-0
-                              ${mobileView === 'list' ? 'flex' : 'hidden md:flex'}`}>
+              <div className={`md:w-80 lg:w-96 flex flex-col
+                              ${mobileView === 'list' ? 'flex' : 'hidden md:flex'}`}
+                   style={{ minHeight: 0 }}>
                 {/* Results header */}
-                <div className="px-4 md:px-1 py-3 flex items-center justify-between">
+                <div className="px-4 md:px-1 py-3 flex items-center justify-between shrink-0">
                   <p className="text-sm text-[var(--color-warm-500)]">
                     <span className="font-semibold text-[var(--color-warm-700)]">{places.length} places</span>
                     {' '}found {moodEmoji}
                   </p>
+                  <SortControl value={sortBy} onChange={setSortBy} />
                 </div>
 
                 {/* Scrollable card list */}
                 <div
                   ref={listRef}
-                  className="flex-1 overflow-y-auto px-4 md:px-1 md:pr-2 space-y-3 pb-6
-                             md:max-h-[calc(100dvh-120px)] stagger-children"
+                  className="flex-1 overflow-y-auto px-4 md:px-1 md:pr-2 space-y-3 pb-6 stagger-children"
+                  style={{ maxHeight: 'calc(100dvh - 130px)' }}
                 >
-                  {places.map((place) => (
+                  {sortedPlaces.map((place) => (
                     <div key={place.id} data-place-id={place.id}>
                       <PlaceCard
                         place={place}
@@ -243,10 +290,13 @@ export default function App() {
               </div>
 
               {/* Map */}
-              <div className={`flex-1 min-h-[300px] md:min-h-0 md:py-0
-                              ${mobileView === 'map' ? 'flex' : 'hidden md:flex'}
-                              ${mobileView === 'map' ? 'h-[calc(100dvh-110px)]' : ''}`}>
-                <div className="w-full h-full md:pt-0 pt-0">
+              <div
+                className={`flex-1 ${mobileView === 'map' ? 'flex' : 'hidden md:flex'}`}
+                style={{
+                  minHeight: mobileView === 'map' ? 'calc(100dvh - 110px)' : '300px',
+                }}
+              >
+                <div className="w-full h-full">
                   <MapView
                     center={userLocation}
                     places={places}
@@ -260,23 +310,22 @@ export default function App() {
           </>
         )}
 
-        {/* Hidden map for Places API service (needed during search) */}
+        {/*
+          Off-screen map for Places API service during search.
+          CRITICAL: Cannot use display:none — Google Maps needs a visible container to initialize.
+          Using absolute positioning with 1px size and zero opacity instead.
+        */}
         {state === 'searching' && userLocation && (
-          <div className="hidden">
-            <MapView
-              center={userLocation}
-              places={[]}
-              selectedPlaceId={null}
-              onPlaceSelect={() => {}}
-              onMapReady={handleMapReady}
-            />
-          </div>
-        )}
-
-        {/* Searching skeleton preview */}
-        {state === 'searching' && (
-          <div className="hidden md:block fixed bottom-0 left-0 w-80 lg:w-96 p-4 opacity-30 pointer-events-none">
-            <LoadingSkeleton />
+          <div className="absolute overflow-hidden" style={{ width: 1, height: 1, opacity: 0, pointerEvents: 'none' }}>
+            <div style={{ width: 300, height: 300 }}>
+              <MapView
+                center={userLocation}
+                places={[]}
+                selectedPlaceId={null}
+                onPlaceSelect={() => {}}
+                onMapReady={handleMapReady}
+              />
+            </div>
           </div>
         )}
       </div>
