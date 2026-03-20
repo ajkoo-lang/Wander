@@ -1,0 +1,28 @@
+export interface PlaceResult {
+  id: string;
+  name: string;
+  address: string;
+  rating?: number;
+  userRatingCount?: number;
+  types: string[];
+  location: {
+    lat: number;
+    lng: number;
+  };
+  photoUrl?: string;
+  priceLevel?: number;
+  isOpen?: boolean;
+  description?: string;
+}
+
+export interface MoodProfile {
+  query: string;
+  placeTypes: string[];
+  keywords: string[];
+  radius: number;
+}
+
+export interface UserLocation {
+  lat: number;
+  lng: number;
+}
